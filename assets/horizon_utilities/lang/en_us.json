@@ -1,1 +1,4 @@
-{ "key.horizon_utilities.xray": "Toggle X-Ray" }
+{
+  "key.horizon_utilities.xray": "Toggle X-Ray",
+  "item.horizon_utilities.buscador": "Finder"
+}

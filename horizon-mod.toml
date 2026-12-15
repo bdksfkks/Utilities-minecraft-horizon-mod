@@ -1,9 +1,9 @@
 id = "horizon_utilities"
 name = "Horizon Utilities"
 version = "0.1.0"
-description = "Utilidades estilo Essentials (homes, tpa, back, spawn...) y X-Ray integrado (F4)."
+description = "Utilidades sin comandos: vetas y árboles enteros, replantado, punto de muerte, Buscador y X-Ray (F4)."
 authors = []
 # Mod nativo: Rust en src/. Ejecuta `cargo horizon-mod update` para fijar ([native]) la build de Horizon.
 api = "0.2"
 side = "both"
-capabilities = []
+capabilities = ["registries"]

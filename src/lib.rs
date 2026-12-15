@@ -1,52 +1,81 @@
-//! Horizon Utilities: comandos estilo Essentials (servidor) + X-Ray con F4 (cliente).
-//! Cada módulo es independiente: activar o desactivar el X-Ray no toca los comandos.
-mod commands;
+//! Horizon Utilities: utilidades sin comandos.
+//! - Servidor: picar vetas / talar árboles agachado, replantado automático.
+//! - Cliente: X-Ray (F4), Buscador con línea guía y marca del punto de muerte.
+//! Cada módulo es independiente: activar o desactivar uno no afecta a los demás.
 mod config;
+mod death;
+mod finder;
+mod mining;
+mod util;
 mod xray;
 
 use mod_api::{
-    self, ClientHost, ClientLevelUnloadEvent, ClientTickPostEvent, Flow, Hooks,
-    RegisterCommandsEvent, Registrar, RegistrationContext, RenderLevelStageEvent,
-    RunModCommandEvent, ServerHost, ServerTickEvent, ServerTickPhase,
+    self, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
+    ClientTickPostEvent, Flow, Hooks, InteractionKey, LevelHost, InteractionKeyMappingTriggeredEvent,
+    Registrar, RegistrationContext, RenderLevelStageEvent, ServerHost, ServerTickEvent,
+    ServerTickPhase,
 };
 
 #[derive(Default)]
 struct Mod {
-    commands: commands::Commands,
+    mining: mining::Mining,
     xray: xray::XRay,
+    finder: finder::Finder,
+    death: death::DeathMarker,
 }
 
 #[mod_api::horizon_mod]
 impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
         xray::register(r);
+        finder::register(r);
+        mining::register(r);
     }
 
-    // ---- Servidor: comandos ----
-    fn register_commands(&self, _: &mut dyn ServerHost, event: &mut RegisterCommandsEvent<'_>) {
-        event.commands.extend(commands::usages());
+    // ---- Servidor ----
+    fn break_block(&self, host: &mut dyn ServerHost, event: &mut BreakBlockEvent<'_>) -> Flow {
+        self.mining.break_block(host, event)
     }
 
-    fn run_mod_command(&self, host: &mut dyn ServerHost, event: &mut RunModCommandEvent<'_>) -> Flow {
-        self.commands.run(host, event)
+    fn block_drops(&self, _: &dyn LevelHost, event: &mut BlockDropsEvent<'_>) -> Flow {
+        self.mining.block_drops(event);
+        Flow::Continue
     }
 
-    fn server_tick(&self, _: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
-        if matches!(event.phase, ServerTickPhase::ServerTickStart { .. }) {
-            self.commands.expire_tpa();
+    fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
+        if matches!(event.phase, ServerTickPhase::ServerTickEnd { .. }) {
+            self.mining.tick(host);
         }
     }
 
-    // ---- Cliente: X-Ray ----
-    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
-        self.xray.tick(host);
+    // ---- Cliente ----
+    fn interaction_key_mapping_triggered(
+        &self,
+        host: &mut dyn ClientHost,
+        event: &mut InteractionKeyMappingTriggeredEvent,
+    ) -> Flow {
+        // Cancelar el clic: el Buscador no hace la acción normal del objeto.
+        if event.key == InteractionKey::Use && self.finder.on_use(host) {
+            Flow::Cancel
+        } else {
+            Flow::Continue
+        }
     }
 
-    fn render_level_stage(&self, _: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+    fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {
+        self.xray.tick(host);
+        self.finder.tick(host);
+        self.death.tick(host);
+    }
+
+    fn render_level_stage(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
         self.xray.render(event);
+        self.finder.render(host, event);
+        self.death.render(event);
     }
 
     fn client_level_unload(&self, _: &mut dyn ClientHost, _: &mut ClientLevelUnloadEvent<'_>) {
         self.xray.clear();
+        self.finder.clear();
     }
 }

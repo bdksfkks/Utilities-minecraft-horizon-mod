@@ -118,7 +118,7 @@ impl XRay {
 }
 
 /// Las 12 aristas de un bloque, ligeramente hacia dentro.
-fn push_box(out: &mut Vec<WorldLine>, p: [i32; 3], color: u32) {
+pub fn push_box(out: &mut Vec<WorldLine>, p: [i32; 3], color: u32) {
     const E: f64 = 0.02;
     let (x0, y0, z0) = (p[0] as f64 + E, p[1] as f64 + E, p[2] as f64 + E);
     let (x1, y1, z1) = (x0 + 1.0 - 2.0 * E, y0 + 1.0 - 2.0 * E, z0 + 1.0 - 2.0 * E);
@@ -131,6 +131,6 @@ fn push_box(out: &mut Vec<WorldLine>, p: [i32; 3], color: u32) {
         (6, 7), (7, 4), (0, 4), (1, 5), (2, 6), (3, 7),
     ];
     out.extend(EDGES.iter().map(|&(a, b)| {
-        WorldLine::new(c[a], c[b], color, XRAY_LINE_WIDTH, WorldDepth::ThroughWalls)
+        WorldLine::new(c[a], c[b], color, LINE_WIDTH, WorldDepth::ThroughWalls)
     }));
 }
