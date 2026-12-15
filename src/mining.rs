@@ -1,7 +1,7 @@
 //! Servidor: picar vetas y talar árboles enteros (agachado con la herramienta adecuada) y
 //! replantado automático de cultivos maduros. Sin comandos: todo ocurre al romper bloques.
 use crate::config::*;
-use mod_api::{BlockDropsEvent, BreakBlockEvent, Flow, ItemKey, PlayerRef, Registrar, ServerHost};
+use mod_api::{BlockDropsEvent, BreakBlockEvent, Flow, ItemDrop, ItemKey, PlayerRef, Registrar, ServerHost};
 use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -39,9 +39,7 @@ fn block_name(host: &dyn ServerHost, state: mod_api::BlockState) -> Option<(Stri
 }
 
 fn held_item(host: &dyn ServerHost, player: PlayerRef) -> Option<ItemKey> {
-    let slot = player.selected_slot(host)?;
-    let slots = player.inventory_slots(host)?;
-    slots.into_iter().find(|(s, _)| *s as usize == slot).map(|(_, stack)| stack.item())
+    crate::util::hands(host, player)[0]
 }
 
 /// Las menas profundas cuentan como la misma veta: "deepslate_iron_ore" == "iron_ore".
@@ -58,7 +56,9 @@ impl Mining {
         let Some((name, full)) = block_name(&*host, event.state) else { return Flow::Continue };
 
         // Replantado: cultivo maduro -> se replanta en el siguiente tick.
-        if let Some(i) = CROPS.iter().position(|(c, age, _)| name == *c && full.contains(age)) {
+        let replant_on = crate::settings::on(&*host, crate::settings::S::Replant);
+        if !replant_on {
+        } else if let Some(i) = CROPS.iter().position(|(c, age, _)| name == *c && full.contains(age)) {
             self.replant.lock().unwrap().push((event.pos, i, player));
             return Flow::Continue;
         }
@@ -72,9 +72,11 @@ impl Mining {
         }
         let is_ore = name.ends_with("_ore") || name == "minecraft:ancient_debris";
         let is_log = name.ends_with("_log") || name.ends_with("_stem");
-        let (max, family) = if is_ore && keys.pickaxes.contains(&tool) {
+        let veins = crate::settings::on(&*host, crate::settings::S::VeinMiner);
+        let trees = crate::settings::on(&*host, crate::settings::S::TreeFeller);
+        let (max, family) = if veins && is_ore && keys.pickaxes.contains(&tool) {
             (VEIN_MAX, ore_family(&name))
-        } else if is_log && keys.axes.contains(&tool) {
+        } else if trees && is_log && keys.axes.contains(&tool) {
             (TREE_MAX, name.clone())
         } else {
             return Flow::Continue;
@@ -124,12 +126,16 @@ impl Mining {
         let pos = [event.pos.x, event.pos.y, event.pos.z];
         let Some(&(_, i, _)) = pending.iter().find(|(p, _, _)| *p == pos) else { return };
         let Some(seed) = KEYS.get().map(|k| k.seeds[i]) else { return };
-        if let Some(idx) = event.drops.iter().position(|d| d.stack.item() == seed) {
-            let count = event.drops[idx].stack.count();
+        let found = event.drops.iter().enumerate().find_map(|(i, d)| {
+            let stack = d.stack()?.project()?;
+            (stack.item() == seed).then(|| (i, stack, d.position(), d.delta_movement()))
+        });
+        if let Some((idx, mut stack, position, velocity)) = found {
+            let count = stack.count();
             if count <= 1 {
                 event.drops.remove(idx);
-            } else {
-                let _ = event.drops[idx].stack.set_count(count - 1);
+            } else if stack.set_count(count - 1).is_ok() {
+                let _ = event.drops.replace(idx, ItemDrop::new(stack, position, velocity, 10));
             }
         }
     }

@@ -1,0 +1,15 @@
+id = "horizon_utilities"
+name = "Horizon Utilities"
+version = "0.2.0"
+description = "Utilidades sin comandos: vetas y árboles enteros, replantado, punto de muerte, Buscador y X-Ray."
+authors = []
+# Mod nativo para Starling (motor Sunrise). El servicio de compilación de Starling lo ajusta a tu versión.
+api = "0.2"
+side = "both"
+# registries: añade el objeto Buscador.
+capabilities = ["registries"]
+
+[native]
+game = "26.3"
+sunrise = "814d486a73389a36d02a4e5b1e04e43edd13a439"
+mixins = "e59da9094f0c2fdda6c627fe9eff22dec6a906f0"

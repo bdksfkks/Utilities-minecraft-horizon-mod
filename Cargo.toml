@@ -4,5 +4,5 @@ version = "0.1.0"
 edition = "2024"
 
 [dependencies]
-# API del SDK fijado; `cargo horizon-mod build` lo descarga en .horizon/sdk/.
-horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+# API de Sunrise (motor de Starling).
+sunrise-mod-api = { path = ".sunrise/sdk/api/crates/sunrise-mod-api" }

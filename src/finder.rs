@@ -2,15 +2,17 @@
 //! una línea guía hasta él (a través de las paredes). Agachado + clic derecho cambia de objetivo.
 //! Lee los bloques que tiene el cliente, así que funciona en cualquier dimensión.
 use crate::config::*;
+use crate::util::overlay;
 use mod_api::{
-    BlockKey, ClientHost, Hand, Registrar, RenderLevelStage, RenderLevelStageEvent, Text,
-    WorldDepth, WorldLine,
+    BlockKey, ClientHost, ItemKey, Registrar, SubmitCustomGeometryEvent, WorldDepth, WorldLine,
 };
 use std::sync::{Mutex, OnceLock};
 
 static MODE_KEYS: OnceLock<Vec<Vec<BlockKey>>> = OnceLock::new();
+static FINDER_ITEM: OnceLock<ItemKey> = OnceLock::new();
 
 pub fn register(r: &mut dyn Registrar) {
+    let _ = FINDER_ITEM.set(r.item_key(FINDER_ITEM_ID));
     let keys = FINDER_MODES
         .iter()
         .map(|(_, ids, _)| ids.iter().map(|id| r.block_key(id)).collect())
@@ -59,9 +61,8 @@ struct State {
 pub struct Finder(Mutex<State>);
 
 pub fn holding_finder(host: &dyn ClientHost) -> bool {
-    [Hand::Main, Hand::Off]
-        .into_iter()
-        .any(|h| host.local_held_item_translation_key(h).as_deref() == Some(FINDER_ITEM_KEY))
+    let (Some(player), Some(item)) = (host.local_player(), FINDER_ITEM.get()) else { return false };
+    crate::util::hands(host, player).contains(&Some(*item))
 }
 
 fn player_pos(host: &dyn ClientHost) -> Option<[f64; 3]> {
@@ -97,7 +98,7 @@ impl Finder {
             s.scan = None;
             s.target = None;
             s.waiting = false;
-            let _ = host.show_action_bar(Text::literal(format!("Buscador: {}", mode_name(s.mode))));
+            overlay(host, format!("Buscador: {}", mode_name(s.mode)));
         } else if let Some(i) = chest_target(s.mode) {
             s.target = None;
             s.waiting = crate::chest_search::send_query(host, i);
@@ -106,11 +107,11 @@ impl Finder {
             } else {
                 "Este servidor no tiene Horizon Utilities: no se pueden revisar cofres".to_string()
             };
-            let _ = host.show_action_bar(Text::literal(msg));
+            overlay(host, msg);
         } else if let Some(p) = player_pos(&*host) {
             s.scan = Some(Scan { center: p.map(|a| a.floor() as i32), next_dy: 0, best: None });
             s.target = None;
-            let _ = host.show_action_bar(Text::literal(format!("Buscando {}...", FINDER_MODES[s.mode].0)));
+            overlay(host, format!("Buscando {}...", FINDER_MODES[s.mode].0));
         }
         true
     }
@@ -133,7 +134,7 @@ impl Finder {
                         format!("{name}: {} {where_}", hit.count)
                     }
                 };
-                let _ = host.show_action_bar(Text::literal(msg));
+                overlay(host, msg);
             }
             return;
         }
@@ -170,7 +171,7 @@ impl Finder {
                         }
                         None => format!("No hay {name} en {r} bloques a la redonda"),
                     };
-                    let _ = host.show_action_bar(Text::literal(msg));
+                    overlay(host, msg);
                     return;
                 }
             }
@@ -194,15 +195,15 @@ impl Finder {
             };
             if done {
                 s.target = None;
-                let _ = host.show_action_bar(Text::literal(format!("¡{name}: has llegado!")));
+                overlay(host, format!("¡{name}: has llegado!"));
             } else {
-                let _ = host.show_action_bar(Text::literal(format!("{name}: {d:.0} bloques")));
+                overlay(host, format!("{name}: {d:.0} bloques"));
             }
         }
     }
 
-    pub fn render(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
-        if event.stage != RenderLevelStage::AfterLevel || !holding_finder(host) {
+    pub fn render(&self, host: &dyn ClientHost, event: &mut SubmitCustomGeometryEvent<'_>) {
+        if !holding_finder(host) {
             return;
         }
         let s = self.0.lock().unwrap();

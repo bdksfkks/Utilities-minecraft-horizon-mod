@@ -1,20 +1,21 @@
-//! Horizon Utilities: utilidades sin comandos.
+//! Horizon Utilities para Starling (motor Sunrise): utilidades sin comandos.
 //! - Servidor: picar vetas / talar árboles agachado, replantado automático.
-//! - Cliente: X-Ray (F4), Buscador con línea guía y marca del punto de muerte.
-//! Cada módulo es independiente: activar o desactivar uno no afecta a los demás.
+//! - Cliente: X-Ray, Buscador con línea guía y marca del punto de muerte.
+//! Cada función es independiente y se activa o desactiva en Opciones > Mods > Settings.
 mod chest_search;
 mod config;
 mod death;
 mod finder;
 mod mining;
+mod settings;
 mod util;
 mod xray;
 
 use mod_api::{
     self, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
-    ClientTickPostEvent, Flow, Hooks, InteractionKey, LevelHost, InteractionKeyMappingTriggeredEvent,
-    Registrar, RegistrationContext, RenderLevelStageEvent, ServerHost, ServerTickEvent,
-    ServerTickPhase,
+    ClientTickPostEvent, Flow, Hooks, InteractionKey, InteractionKeyMappingTriggeredEvent,
+    LevelHost, Registrar, RegistrationContext, ServerHost, ServerTickEvent, ServerTickPhase,
+    SubmitCustomGeometryEvent,
 };
 
 #[derive(Default)]
@@ -25,9 +26,10 @@ struct Mod {
     death: death::DeathMarker,
 }
 
-#[mod_api::horizon_mod]
+#[mod_api::sunrise_mod]
 impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
+        settings::register(r);
         xray::register(r);
         finder::register(r);
         chest_search::register(r);
@@ -56,7 +58,7 @@ impl Hooks for Mod {
         host: &mut dyn ClientHost,
         event: &mut InteractionKeyMappingTriggeredEvent,
     ) -> Flow {
-        // Cancelar el clic: el Buscador no hace la acción normal del objeto.
+        // Clic derecho (o toque largo) con el Buscador: lo usa el Buscador, no el objeto.
         if event.key == InteractionKey::Use && self.finder.on_use(host) {
             Flow::Cancel
         } else {
@@ -70,7 +72,7 @@ impl Hooks for Mod {
         self.death.tick(host);
     }
 
-    fn render_level_stage(&self, host: &dyn ClientHost, event: &mut RenderLevelStageEvent<'_>) {
+    fn submit_custom_geometry(&self, host: &dyn ClientHost, event: &mut SubmitCustomGeometryEvent<'_>) {
         self.xray.render(event);
         self.finder.render(host, event);
         self.death.render(event);

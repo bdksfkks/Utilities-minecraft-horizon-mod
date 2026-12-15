@@ -32,7 +32,7 @@ pub const XRAY_MAX_BOXES: usize = 300;
 pub const LINE_WIDTH: f32 = 2.0;
 
 // ---- Buscador ----
-pub const FINDER_ITEM_KEY: &str = "item.horizon_utilities.buscador";
+pub const FINDER_ITEM_ID: &str = "horizon_utilities:buscador";
 pub const FINDER_RADIUS: i32 = 48; // horizontal
 pub const FINDER_RADIUS_Y: i32 = 48; // vertical
 pub const FINDER_LAYERS_PER_TICK: i32 = 3;

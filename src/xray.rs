@@ -1,9 +1,10 @@
 //! X-Ray de cliente: F4 lo activa/desactiva. Escanea por capas los bloques cercanos y dibuja
 //! el contorno de los minerales a través de las paredes. No afecta a nada del servidor.
 use crate::config::*;
+use crate::settings::{self, S};
 use mod_api::{
-    BlockKey, ClientHost, KeyRegistration, Registrar, RenderLevelStage, RenderLevelStageEvent,
-    Text, WorldDepth, WorldLine,
+    BlockKey, ClientHost, KeyRegistration, Registrar, SubmitCustomGeometryEvent, WorldDepth,
+    WorldLine,
 };
 use std::sync::{Mutex, OnceLock};
 
@@ -25,6 +26,9 @@ fn ore_color(block: BlockKey) -> Option<u32> {
 #[derive(Default)]
 struct State {
     enabled: bool,
+    /// Cambios hechos con la tecla (si hay teclado); se combinan con el ajuste.
+    key_flip: bool,
+    key_was_down: bool,
     /// Centro del barrido en curso y la siguiente capa Y relativa a escanear.
     center: Option<[i32; 3]>,
     next_dy: i32,
@@ -39,22 +43,28 @@ pub struct XRay(Mutex<State>);
 impl XRay {
     pub fn clear(&self) {
         let mut s = self.0.lock().unwrap();
-        let enabled = s.enabled;
-        *s = State { enabled, ..State::default() };
+        let (enabled, key_flip) = (s.enabled, s.key_flip);
+        *s = State { enabled, key_flip, ..State::default() };
     }
 
     pub fn tick(&self, host: &mut dyn ClientHost) {
         let mut s = self.0.lock().unwrap();
-        // Consumir todas las pulsaciones acumuladas de F4.
-        while host.consume_click(MOD_ID, XRAY_KEY_ID) {
-            s.enabled = !s.enabled;
-            let msg = if s.enabled { "X-Ray activado" } else { "X-Ray desactivado" };
-            let _ = host.show_action_bar(Text::literal(msg));
-            if !s.enabled {
-                s.found.clear();
-                s.pending.clear();
-                s.center = None;
-            }
+        // Tecla (F4 con teclado): cada pulsación invierte el ajuste.
+        let down = host
+            .mod_key_mapping(MOD_ID, XRAY_KEY_ID)
+            .and_then(|m| m.is_down(&*host))
+            .unwrap_or(false);
+        if down && !s.key_was_down {
+            s.key_flip = !s.key_flip;
+        }
+        s.key_was_down = down;
+        let enabled = settings::on(&*host, S::XRay) != s.key_flip;
+        if enabled != s.enabled {
+            s.enabled = enabled;
+            crate::util::overlay(host, if enabled { "X-Ray activado" } else { "X-Ray desactivado" });
+            s.found.clear();
+            s.pending.clear();
+            s.center = None;
         }
         if !s.enabled {
             return;
@@ -100,10 +110,7 @@ impl XRay {
         }
     }
 
-    pub fn render(&self, event: &mut RenderLevelStageEvent<'_>) {
-        if event.stage != RenderLevelStage::AfterLevel {
-            return;
-        }
+    pub fn render(&self, event: &mut SubmitCustomGeometryEvent<'_>) {
         let s = self.0.lock().unwrap();
         if !s.enabled || s.found.is_empty() {
             return;
