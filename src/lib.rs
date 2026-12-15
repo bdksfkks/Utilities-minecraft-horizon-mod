@@ -2,6 +2,7 @@
 //! - Servidor: picar vetas / talar árboles agachado, replantado automático.
 //! - Cliente: X-Ray (F4), Buscador con línea guía y marca del punto de muerte.
 //! Cada módulo es independiente: activar o desactivar uno no afecta a los demás.
+mod chest_search;
 mod config;
 mod death;
 mod finder;
@@ -29,6 +30,7 @@ impl Hooks for Mod {
     fn register(&self, r: &mut dyn Registrar, _: &RegistrationContext) {
         xray::register(r);
         finder::register(r);
+        chest_search::register(r);
         mining::register(r);
     }
 

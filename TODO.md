@@ -6,13 +6,10 @@ Estado: el código pasa `cargo check` contra `horizon-mod-api` (horizon-rust/hor
 - [ ] Fijar la build: `cargo horizon-mod update` y probar en el juego.
 - [ ] Revisar el modelo y la textura del Buscador (ahora usa el de la brújula de recuperación).
 
-## Buscador: buscar contenido de cofres (p. ej. élitros)
-El cliente no conoce lo que hay dentro de los cofres (el servidor solo lo envía al abrirlos), así que hace falta:
-1. Un menú para elegir qué buscar (pantalla propia o el objeto de la otra mano como filtro).
-2. Que el servidor revise los contenedores y los marcos (los élitros del End están en un marco de objetos).
-3. Enviar el resultado al cliente por red (payloads) para dibujar la línea.
-No encontré en la API una lectura directa del inventario de un cofre en el servidor: investigar las capabilities.
-Solo se puede revisar lo que está cargado; el mapa sin generar no se puede analizar.
+## Buscador: cofres (hecho, por probar en el juego)
+- [ ] Probar en un servidor dedicado (los dos lados necesitan el mod; si no, avisa).
+- [ ] Opción "lo que tengo en la otra mano" como objeto a buscar.
+- [ ] Solo revisa la zona cargada: el mapa sin generar no se puede analizar.
 
 ## Fase 2: control universal (objeto con menú)
 Hora, clima, ir al punto de muerte, casa y spawn.

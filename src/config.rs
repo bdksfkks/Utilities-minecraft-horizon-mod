@@ -66,3 +66,29 @@ pub const ORES: &[(&str, u32)] = &[
     ("minecraft:emerald_ore", 0xff20_ff40), ("minecraft:deepslate_emerald_ore", 0xff20_ff40),
     ("minecraft:nether_quartz_ore", 0xfff0_f0f0), ("minecraft:ancient_debris", 0xff8b_4513),
 ];
+
+// ---- Buscador: contenido de cofres (lo busca el servidor en la zona cargada) ----
+pub const CHEST_RADIUS_CHUNKS: i32 = 12;
+/// Qué buscar dentro de cofres, barriles, cajas de shulker y marcos de objetos.
+pub const CHEST_TARGETS: &[(&str, &str)] = &[
+    ("Élitros", "minecraft:elytra"),
+    ("Diamantes", "minecraft:diamond"),
+    ("Manzana de oro encantada", "minecraft:enchanted_golden_apple"),
+    ("Tótem de la inmortalidad", "minecraft:totem_of_undying"),
+    ("Plantilla de netherite", "minecraft:netherite_upgrade_smithing_template"),
+    ("Lingote de netherite", "minecraft:netherite_ingot"),
+    ("Libro encantado", "minecraft:enchanted_book"),
+    ("Silla de montar", "minecraft:saddle"),
+    ("Esmeraldas", "minecraft:emerald"),
+];
+pub const CONTAINERS: &[&str] = &[
+    "minecraft:chest", "minecraft:trapped_chest", "minecraft:barrel", "minecraft:shulker_box",
+    "minecraft:white_shulker_box", "minecraft:orange_shulker_box", "minecraft:magenta_shulker_box",
+    "minecraft:light_blue_shulker_box", "minecraft:yellow_shulker_box", "minecraft:lime_shulker_box",
+    "minecraft:pink_shulker_box", "minecraft:gray_shulker_box", "minecraft:light_gray_shulker_box",
+    "minecraft:cyan_shulker_box", "minecraft:purple_shulker_box", "minecraft:blue_shulker_box",
+    "minecraft:brown_shulker_box", "minecraft:green_shulker_box", "minecraft:red_shulker_box",
+    "minecraft:black_shulker_box",
+];
+pub const ITEM_FRAMES: &[&str] = &["minecraft:item_frame", "minecraft:glow_item_frame"];
+pub const CHEST_COLOR: u32 = 0xffff_b000;

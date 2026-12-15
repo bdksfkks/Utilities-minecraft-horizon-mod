@@ -24,9 +24,32 @@ struct Scan {
     best: Option<([i32; 3], i64)>,
 }
 
+/// Número total de objetivos: bloques (FINDER_MODES) y objetos en cofres (CHEST_TARGETS).
+fn mode_count() -> usize {
+    FINDER_MODES.len() + CHEST_TARGETS.len()
+}
+
+/// Objetivo de cofre, si el modo lo es.
+fn chest_target(mode: usize) -> Option<usize> {
+    mode.checked_sub(FINDER_MODES.len())
+}
+
+fn mode_name(mode: usize) -> String {
+    match chest_target(mode) {
+        Some(i) => format!("Cofre con {}", CHEST_TARGETS[i].0),
+        None => FINDER_MODES[mode].0.to_string(),
+    }
+}
+
+fn mode_color(mode: usize) -> u32 {
+    chest_target(mode).map_or_else(|| FINDER_MODES[mode].2, |_| CHEST_COLOR)
+}
+
 #[derive(Default)]
 struct State {
     mode: usize,
+    /// Esperando la respuesta del servidor (modo cofre).
+    waiting: bool,
     scan: Option<Scan>,
     target: Option<[i32; 3]>,
     ticks: u32,
@@ -54,6 +77,7 @@ fn matches(host: &dyn ClientHost, mode: usize, pos: [i32; 3]) -> bool {
 impl Finder {
     pub fn clear(&self) {
         let mut s = self.0.lock().unwrap();
+        s.waiting = false;
         s.scan = None;
         s.target = None;
     }
@@ -69,10 +93,20 @@ impl Finder {
             .and_then(|p| p.entity().is_shift_key_down(&*host))
             .unwrap_or(false);
         if sneaking {
-            s.mode = (s.mode + 1) % FINDER_MODES.len();
+            s.mode = (s.mode + 1) % mode_count();
             s.scan = None;
             s.target = None;
-            let _ = host.show_action_bar(Text::literal(format!("Buscador: {}", FINDER_MODES[s.mode].0)));
+            s.waiting = false;
+            let _ = host.show_action_bar(Text::literal(format!("Buscador: {}", mode_name(s.mode))));
+        } else if let Some(i) = chest_target(s.mode) {
+            s.target = None;
+            s.waiting = crate::chest_search::send_query(host, i);
+            let msg = if s.waiting {
+                format!("Buscando {}...", mode_name(s.mode))
+            } else {
+                "Este servidor no tiene Horizon Utilities: no se pueden revisar cofres".to_string()
+            };
+            let _ = host.show_action_bar(Text::literal(msg));
         } else if let Some(p) = player_pos(&*host) {
             s.scan = Some(Scan { center: p.map(|a| a.floor() as i32), next_dy: 0, best: None });
             s.target = None;
@@ -85,11 +119,31 @@ impl Finder {
         let mut s = self.0.lock().unwrap();
         s.ticks = s.ticks.wrapping_add(1);
         let mode = s.mode;
-        let name = FINDER_MODES[mode].0;
+        let name = mode_name(mode);
+
+        // Respuesta del servidor a una búsqueda en cofres.
+        if s.waiting {
+            if let Some(hit) = crate::chest_search::LAST_RESULT.lock().unwrap().take() {
+                s.waiting = false;
+                let msg = match hit.kind {
+                    0 => format!("No hay {name} en la zona cargada"),
+                    k => {
+                        s.target = Some(hit.pos);
+                        let where_ = if k == 2 { "en un marco" } else { "en un contenedor" };
+                        format!("{name}: {} {where_}", hit.count)
+                    }
+                };
+                let _ = host.show_action_bar(Text::literal(msg));
+            }
+            return;
+        }
 
         if let Some(mut scan) = s.scan.take() {
             let Some(level) = host.level(&host.dimension()) else { return };
             let Some(keys) = MODE_KEYS.get() else { return };
+            if chest_target(mode).is_some() {
+                return;
+            }
             let (r, ry, c) = (FINDER_RADIUS, FINDER_RADIUS_Y, scan.center);
             for _ in 0..FINDER_LAYERS_PER_TICK {
                 // Capas alternas alrededor del jugador: 0, +1, -1, +2, -2...
@@ -129,14 +183,19 @@ impl Finder {
             if s.ticks % 10 != 0 || !holding_finder(&*host) {
                 return;
             }
-            if !matches(&*host, mode, t) {
+            let Some(p) = player_pos(&*host) else { return };
+            let d = ((p[0] - t[0] as f64 - 0.5).powi(2)
+                + (p[1] - t[1] as f64).powi(2)
+                + (p[2] - t[2] as f64 - 0.5).powi(2))
+            .sqrt();
+            let done = match chest_target(mode) {
+                Some(_) => d < 2.5,
+                None => !matches(&*host, mode, t),
+            };
+            if done {
                 s.target = None;
-                let _ = host.show_action_bar(Text::literal(format!("¡{name} conseguido!")));
-            } else if let Some(p) = player_pos(&*host) {
-                let d = ((p[0] - t[0] as f64 - 0.5).powi(2)
-                    + (p[1] - t[1] as f64).powi(2)
-                    + (p[2] - t[2] as f64 - 0.5).powi(2))
-                .sqrt();
+                let _ = host.show_action_bar(Text::literal(format!("¡{name}: has llegado!")));
+            } else {
                 let _ = host.show_action_bar(Text::literal(format!("{name}: {d:.0} bloques")));
             }
         }
@@ -148,7 +207,7 @@ impl Finder {
         }
         let s = self.0.lock().unwrap();
         let (Some(t), Some(p)) = (s.target, player_pos(host)) else { return };
-        let color = FINDER_MODES[s.mode].2;
+        let color = mode_color(s.mode);
         let to = [t[0] as f64 + 0.5, t[1] as f64 + 0.5, t[2] as f64 + 0.5];
         // Empieza un poco delante del jugador, a la altura del pecho, para que se vea la guía.
         let chest = [p[0], p[1] + 1.1, p[2]];

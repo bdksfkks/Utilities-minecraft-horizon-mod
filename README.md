@@ -24,7 +24,12 @@ Crafteo sin forma: **1 lingote de hierro + 1 polvo de redstone**.
 - **Clic derecho**: busca el objetivo más cercano (48 bloques a la redonda, ±48 en altura) y dibuja una
   **línea guía** hasta él a través de las paredes. Muestra la distancia en la barra de acción.
 - **Agachado + clic derecho**: cambia de objetivo: diamante, hierro, oro, esmeralda, redstone, lapislázuli,
-  cobre, carbón, cuarzo, escombros ancestrales, cofres/barriles y generadores de mobs.
+  cobre, carbón, cuarzo, escombros ancestrales, cofres/barriles, generadores de mobs y **cofres con un objeto**:
+  élitros, diamantes, manzana de oro encantada, tótem, plantilla y lingote de netherite, libro encantado,
+  silla de montar y esmeraldas.
+- **Cofres con un objeto**: el servidor revisa cofres, barriles y cajas de shulker, y también **marcos de objetos**
+  (los élitros de las naves del End están en uno), en la zona cargada (12 chunks a la redonda). Te dice cuántos hay
+  y la línea te guía al más cercano. Como hace un embudo, revisar un cofre de estructura sin abrir genera su botín.
 - Funciona en todas las dimensiones (Overworld, Nether, End).
 - Al minar o romper el objetivo te avisa; clic derecho de nuevo busca el siguiente.
 
@@ -50,6 +55,7 @@ cargo horizon-mod run -- --resources /ruta/a/resources
 src/lib.rs      hooks del juego; reparte a cada módulo
 src/mining.rs   vetas, árboles y replantado (servidor)
 src/finder.rs   Buscador (cliente)
+src/chest_search.rs  búsqueda en cofres y marcos (servidor) y red
 src/xray.rs     X-Ray (cliente)
 src/death.rs    marca del punto de muerte (cliente)
 src/config.rs   ajustes: radios, límites, colores, objetivos
