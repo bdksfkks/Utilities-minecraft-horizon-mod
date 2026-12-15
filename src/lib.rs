@@ -13,7 +13,7 @@ mod xray;
 
 use mod_api::{
     self, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
-    ClientTickPostEvent, Flow, Hooks, InteractionKey, InteractionKeyMappingTriggeredEvent,
+    ClientTickPostEvent, Flow, Hooks, InputKeyEvent, KeyAction, ScreenInitPostEvent, InteractionKey, InteractionKeyMappingTriggeredEvent,
     LevelHost, Registrar, RegistrationContext, ServerHost, ServerTickEvent, ServerTickPhase,
     SubmitCustomGeometryEvent,
 };
@@ -64,6 +64,14 @@ impl Hooks for Mod {
         } else {
             Flow::Continue
         }
+    }
+
+    fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
+        xray::on_key(&*host, &event.key, event.action == KeyAction::Press);
+    }
+
+    fn screen_init_post(&self, host: &dyn ClientHost, event: &mut ScreenInitPostEvent<'_>) {
+        self.finder.screen_init(host, event);
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {

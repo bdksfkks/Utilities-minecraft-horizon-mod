@@ -3,10 +3,14 @@
 //! Lee los bloques que tiene el cliente, así que funciona en cualquier dimensión.
 use crate::config::*;
 use crate::util::overlay;
+use mod_api::client::widgets::Button;
 use mod_api::{
+    ScreenInitPostEvent, Text,
     BlockKey, ClientHost, ItemKey, Registrar, SubmitCustomGeometryEvent, WorldDepth, WorldLine,
 };
-use std::sync::{Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
+
+const MENU_ID: &str = "horizon_utilities_buscador";
 
 static MODE_KEYS: OnceLock<Vec<Vec<BlockKey>>> = OnceLock::new();
 static FINDER_ITEM: OnceLock<ItemKey> = OnceLock::new();
@@ -55,10 +59,14 @@ struct State {
     scan: Option<Scan>,
     target: Option<[i32; 3]>,
     ticks: u32,
+    /// Objetivo elegido en el menú, que el siguiente tick empieza a buscar.
+    pending: Option<usize>,
+    /// Ya se ha hecho alguna búsqueda (agachado + usar la repite).
+    used: bool,
 }
 
 #[derive(Default)]
-pub struct Finder(Mutex<State>);
+pub struct Finder(Arc<Mutex<State>>);
 
 pub fn holding_finder(host: &dyn ClientHost) -> bool {
     let (Some(player), Some(item)) = (host.local_player(), FINDER_ITEM.get()) else { return false };
@@ -84,41 +92,99 @@ impl Finder {
     }
 
     /// Clic derecho con el Buscador. Devuelve true si lo hemos usado (para cancelar el clic).
+    /// Usar el Buscador: abre el menú de objetivos. Agachado: repite la última búsqueda.
+    /// Devuelve true si lo hemos usado (para cancelar la acción normal del objeto).
     pub fn on_use(&self, host: &mut dyn ClientHost) -> bool {
         if !holding_finder(&*host) {
             return false;
         }
-        let mut s = self.0.lock().unwrap();
         let sneaking = host
             .local_player()
             .and_then(|p| p.entity().is_shift_key_down(&*host))
             .unwrap_or(false);
-        if sneaking {
-            s.mode = (s.mode + 1) % mode_count();
-            s.scan = None;
-            s.target = None;
-            s.waiting = false;
-            overlay(host, format!("Buscador: {}", mode_name(s.mode)));
-        } else if let Some(i) = chest_target(s.mode) {
-            s.target = None;
+        let mut s = self.0.lock().unwrap();
+        if sneaking && s.used {
+            s.pending = Some(s.mode);
+        } else {
+            drop(s);
+            host.mod_screen_open(MENU_ID);
+        }
+        true
+    }
+
+    /// Botones del menú del Buscador: un objetivo por botón, X-Ray y Cancelar.
+    pub fn screen_init(&self, host: &dyn ClientHost, event: &mut ScreenInitPostEvent<'_>) {
+        if host.mod_screen() != Some(MENU_ID) {
+            return;
+        }
+        // Tamaño adaptado a la pantalla (en el móvil la interfaz suele ser grande).
+        const COLS: usize = 3;
+        let [_, _, width, height] = event.screen.rect;
+        let rows = mode_count().div_ceil(COLS) + 1;
+        let gap = 3.0_f32;
+        let w = ((width - 16.0 - gap * (COLS - 1) as f32) / COLS as f32).min(118.0).floor();
+        let y0 = 12.0;
+        let h = ((height - y0 - 8.0) / rows as f32 - gap).clamp(12.0, 20.0).floor();
+        let x0 = (width / 2.0 - (COLS as f32 * w + (COLS - 1) as f32 * gap) / 2.0).floor();
+        let row_y = |row: usize| y0 + row as f32 * (h + gap);
+        for i in 0..mode_count() {
+            let (row, col) = (i / COLS, i % COLS);
+            let state = Arc::clone(&self.0);
+            event.widgets.add_button(Button::new(
+                [x0 + col as f32 * (w + gap), row_y(row), w, h],
+                Text::literal(mode_name(i)),
+                move |_, host| {
+                    state.lock().unwrap().pending = Some(i);
+                    host.close_screen();
+                },
+            ));
+        }
+        let last = row_y(mode_count().div_ceil(COLS)) + gap;
+        let half = (COLS as f32 * w + (COLS - 1) as f32 * gap - gap) / 2.0;
+        event.widgets.add_button(Button::new(
+            [x0, last, half, h],
+            Text::literal("X-Ray: activar / desactivar"),
+            |_, host| {
+                crate::xray::request_toggle();
+                host.close_screen();
+            },
+        ));
+        event.widgets.add_button(Button::new(
+            [x0 + half + gap, last, half, h],
+            Text::literal("Cancelar"),
+            |_, host| {
+                host.close_screen();
+            },
+        ));
+    }
+
+    /// Empieza la búsqueda de `mode` (bloques: escaneo en el cliente; cofres: pregunta al servidor).
+    fn start(&self, s: &mut State, host: &mut dyn ClientHost, mode: usize) {
+        s.mode = mode;
+        s.used = true;
+        s.scan = None;
+        s.target = None;
+        s.waiting = false;
+        if let Some(i) = chest_target(mode) {
             s.waiting = crate::chest_search::send_query(host, i);
             let msg = if s.waiting {
-                format!("Buscando {}...", mode_name(s.mode))
+                format!("Buscando {}...", mode_name(mode))
             } else {
-                "Este servidor no tiene Horizon Utilities: no se pueden revisar cofres".to_string()
+                "El servidor no tiene Horizon Utilities: no se pueden revisar cofres".to_string()
             };
             overlay(host, msg);
         } else if let Some(p) = player_pos(&*host) {
             s.scan = Some(Scan { center: p.map(|a| a.floor() as i32), next_dy: 0, best: None });
-            s.target = None;
-            overlay(host, format!("Buscando {}...", FINDER_MODES[s.mode].0));
+            overlay(host, format!("Buscando {}...", mode_name(mode)));
         }
-        true
     }
 
     pub fn tick(&self, host: &mut dyn ClientHost) {
         let mut s = self.0.lock().unwrap();
         s.ticks = s.ticks.wrapping_add(1);
+        if let Some(mode) = s.pending.take() {
+            self.start(&mut s, host, mode);
+        }
         let mode = s.mode;
         let name = mode_name(mode);
 

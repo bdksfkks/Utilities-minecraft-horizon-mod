@@ -12,7 +12,7 @@ de utilidades de Bedrock: **sin comandos**. Todo funciona con acciones normales 
 | **Replantado automático** | Al cosechar trigo, zanahorias, patatas, remolachas o verrugas maduras, se replantan solas (gasta una semilla de lo que sueltan) |
 | **Punto de muerte** | Un haz rojo marca dónde moriste por última vez |
 | **Buscador** | Ver abajo |
-| **X-Ray** | Interruptor en *Opciones > Mods > Horizon Utilities > Settings* (o **F4** con teclado) |
+| **X-Ray** | Botón en el menú del Buscador, interruptor en *Settings* o **F4** con teclado |
 
 Las roturas en cadena cuentan como hechas por el jugador: respetan la herramienta, Fortuna/Toque de seda,
 gastan durabilidad y se paran si la herramienta se rompe.
@@ -21,12 +21,14 @@ gastan durabilidad y se paran si la herramienta se rompe.
 
 Crafteo sin forma: **1 lingote de hierro + 1 polvo de redstone**.
 
-- **Usar (clic derecho / tocar)**: busca el objetivo más cercano (48 bloques a la redonda, ±48 en altura) y dibuja una
-  **línea guía** hasta él a través de las paredes. Muestra la distancia en la barra de acción.
-- **Agachado + usar**: cambia de objetivo: diamante, hierro, oro, esmeralda, redstone, lapislázuli,
-  cobre, carbón, cuarzo, escombros ancestrales, cofres/barriles, generadores de mobs y **cofres con un objeto**:
-  élitros, diamantes, manzana de oro encantada, tótem, plantilla y lingote de netherite, libro encantado,
-  silla de montar y esmeraldas.
+- **Usar (clic derecho / tocar)**: abre el **menú del Buscador** con un botón por objetivo: diamante, hierro,
+  oro, esmeralda, redstone, lapislázuli, cobre, carbón, cuarzo, escombros ancestrales, cofres/barriles,
+  generadores de mobs y **cofres con un objeto** (élitros, diamantes, manzana de oro encantada, tótem,
+  plantilla y lingote de netherite, libro encantado, silla de montar y esmeraldas). Al elegir, busca el más
+  cercano (48 bloques a la redonda) y dibuja una **línea guía** hasta él a través de las paredes.
+- **Agachado + usar**: repite la última búsqueda.
+- El menú también tiene un botón para **activar o desactivar el X-Ray**.
+- Funciona en todas las dimensiones (Overworld, Nether, End).
 - **Cofres con un objeto**: el servidor revisa cofres, barriles y cajas de shulker, y también **marcos de objetos**
   (los élitros de las naves del End están en uno), en la zona cargada (12 chunks a la redonda). Te dice cuántos hay
   y la línea te guía al más cercano. Como hace un embudo, revisar un cofre de estructura sin abrir genera su botín.

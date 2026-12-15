@@ -6,9 +6,32 @@ use mod_api::{
     BlockKey, ClientHost, KeyRegistration, Registrar, SubmitCustomGeometryEvent, WorldDepth,
     WorldLine,
 };
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
 
 /// Claves de bloque de los minerales y su color, resueltas al registrar.
+/// Petición de cambiar el X-Ray (tecla F4 o botón del menú del Buscador).
+static TOGGLE: AtomicBool = AtomicBool::new(false);
+
+pub fn request_toggle() {
+    TOGGLE.store(true, Ordering::Relaxed);
+}
+
+/// Hook `input_key`: la tecla del X-Ray (F4 por defecto, cambiable en Controles).
+pub fn on_key(host: &dyn ClientHost, key: &str, pressed: bool) {
+    if !pressed || !host.playing() {
+        return;
+    }
+    let bound = host
+        .mod_key_mapping(MOD_ID, XRAY_KEY_ID)
+        .ok()
+        .and_then(|m| m.binding(host).ok())
+        .map(|(k, _)| k.to_string());
+    if key == bound.as_deref().unwrap_or(XRAY_DEFAULT_KEY) {
+        request_toggle();
+    }
+}
+
 static ORE_KEYS: OnceLock<Vec<(BlockKey, u32)>> = OnceLock::new();
 
 pub fn register(r: &mut dyn Registrar) {
@@ -28,7 +51,6 @@ struct State {
     enabled: bool,
     /// Cambios hechos con la tecla (si hay teclado); se combinan con el ajuste.
     key_flip: bool,
-    key_was_down: bool,
     /// Centro del barrido en curso y la siguiente capa Y relativa a escanear.
     center: Option<[i32; 3]>,
     next_dy: i32,
@@ -49,15 +71,10 @@ impl XRay {
 
     pub fn tick(&self, host: &mut dyn ClientHost) {
         let mut s = self.0.lock().unwrap();
-        // Tecla (F4 con teclado): cada pulsación invierte el ajuste.
-        let down = host
-            .mod_key_mapping(MOD_ID, XRAY_KEY_ID)
-            .and_then(|m| m.is_down(&*host))
-            .unwrap_or(false);
-        if down && !s.key_was_down {
+        // Tecla o botón del menú: cada petición invierte el ajuste.
+        if TOGGLE.swap(false, Ordering::Relaxed) {
             s.key_flip = !s.key_flip;
         }
-        s.key_was_down = down;
         let enabled = settings::on(&*host, S::XRay) != s.key_flip;
         if enabled != s.enabled {
             s.enabled = enabled;
@@ -119,8 +136,10 @@ impl XRay {
         for &(p, color) in &s.found {
             push_box(&mut lines, p, color);
         }
-        // Si se supera la capacidad de la vista, el lote entero se rechaza: no es fatal.
-        let _ = event.draw.lines(&lines);
+        // Por lotes: si uno se rechaza por capacidad, los demás se dibujan igual.
+        for batch in lines.chunks(480) {
+            let _ = event.draw.lines(batch);
+        }
     }
 }
 
