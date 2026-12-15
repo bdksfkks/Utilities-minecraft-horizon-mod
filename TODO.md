@@ -1,9 +1,9 @@
 # Pendiente
 
-Estado: el código pasa `cargo check` contra `horizon-mod-api` (horizon-rust/horizon, dic. 2026). Falta probarlo en el juego.
+Estado: compila con `cargo horizon-mod build` (SDK 7ec3f5b) y pasa `cargo horizon-mod check`. Falta probarlo en el juego.
 
 ## Fase 1 (hecha, por probar en el juego)
-- [ ] Fijar la build: `cargo horizon-mod update` y probar en el juego.
+- [ ] Probar en el juego.
 - [ ] Revisar el modelo y la textura del Buscador (ahora usa el de la brújula de recuperación).
 
 ## Buscador: cofres (hecho, por probar en el juego)

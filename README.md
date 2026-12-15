@@ -40,14 +40,17 @@ cliente y no afecta al resto del mod. ⚠️ En la mayoría de servidores multij
 
 ## Compilar y probar
 
+Fijado a Horizon `7ec3f5b` (Minecraft 26.3, SDK publicado el 13 dic. 2026); compila y pasa `cargo horizon-mod check`.
 Requiere Rust 1.95+ y la herramienta de mods de Horizon:
 
 ```sh
 cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
-cargo horizon-mod update          # fija la build de Horizon en horizon-mod.toml ([native])
-cargo horizon-mod build           # genera target/horizon-mod/horizon_utilities.hmod
+cargo horizon-mod build           # → target/horizon-mod/horizon_utilities.hmod
 cargo horizon-mod run -- --resources /ruta/a/resources
 ```
+
+Comparte e instala el `.hmod` (no la librería `.so`): el launcher de cada jugador lo compila para su build.
+Para pasar a una build más nueva: `cargo horizon-mod update`.
 
 ## Estructura
 

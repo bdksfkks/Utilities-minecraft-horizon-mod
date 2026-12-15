@@ -86,10 +86,19 @@ pub fn send_query(host: &mut dyn mod_api::ClientHost, target: usize) -> bool {
         .is_some_and(|q| q.send(host, &ChestQuery { target: VarInt(target as i32) }).is_ok())
 }
 
+/// Id del objeto que muestra un marco, leído de sus datos (`Item.id`).
+fn frame_item_id(host: &mut dyn ServerHost, frame: mod_api::EntityRef) -> Option<String> {
+    let nbt = frame.nbt(host)?;
+    let mod_api::Tag::Compound(item) = nbt.get(&"Item".into())? else { return None };
+    let mod_api::Tag::String(id) = item.get(&"id".into())? else { return None };
+    Some(id.to_string_lossy())
+}
+
 fn search(host: &mut dyn ServerHost, player: PlayerRef, target: i32) -> ChestResult {
     let none = ChestResult { kind: VarInt(0), x: VarInt(0), y: VarInt(0), z: VarInt(0), count: VarInt(0) };
     let Some(keys) = KEYS.get() else { return none };
     let Some(&item) = usize::try_from(target).ok().and_then(|i| keys.targets.get(i)) else { return none };
+    let item_id = CHEST_TARGETS[target as usize].1;
     let (Some(level), Some(p)) = (player.level(&*host), player.entity().position(&*host)) else {
         return none;
     };
@@ -151,7 +160,7 @@ fn search(host: &mut dyn ServerHost, player: PlayerRef, target: i32) -> ChestRes
     // 2. Marcos de objetos (los élitros del End están en uno).
     for entity in level.all_entities(&*host).unwrap_or_default() {
         let is_frame = entity.kind(&*host).is_some_and(|k| keys.frames.contains(&k));
-        if !is_frame || entity.pick_result(&*host).is_none_or(|s| s.item() != item) {
+        if !is_frame || frame_item_id(host, entity).as_deref() != Some(item_id) {
             continue;
         }
         if let Some(e) = entity.position(&*host) {
