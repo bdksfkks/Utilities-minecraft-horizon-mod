@@ -37,8 +37,12 @@ Crafteo sin forma: **1 lingote de hierro + 1 polvo de redstone**.
 
 ### X-Ray (F4)
 
-Marca con contornos de colores los minerales en 24 bloques a la redonda, a través de las paredes. Es solo de
-cliente y no afecta al resto del mod. ⚠️ En la mayoría de servidores multijugador se considera trampa.
+- La piedra, pizarra, tierra, grava, netherrack, piedra del End, etc. se vuelven **transparentes**.
+- Solo la piedra **expuesta** (la que da a una cueva, al aire o al agua) lleva un **borde blanco** en un radio de
+  10 bloques, para que reconozcas el suelo, las paredes y por dónde caminas.
+- Los minerales en 24 bloques a la redonda llevan un contorno de color, visible a través de las paredes.
+
+Es solo de cliente: las colisiones no cambian y no afecta al resto del mod. ⚠️ En la mayoría de servidores multijugador se considera trampa.
 
 ## Ajustes
 

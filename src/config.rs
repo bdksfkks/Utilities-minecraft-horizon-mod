@@ -92,3 +92,21 @@ pub const CONTAINERS: &[&str] = &[
 ];
 pub const ITEM_FRAMES: &[&str] = &["minecraft:item_frame", "minecraft:glow_item_frame"];
 pub const CHEST_COLOR: u32 = 0xffff_b000;
+
+// ---- X-Ray: bloques que se vuelven transparentes y bordes de las caras expuestas ----
+/// Bloques "de relleno" que el X-Ray deja de dibujar (los minerales y lo demás se siguen viendo).
+pub const XRAY_HIDDEN: &[&str] = &[
+    "minecraft:stone", "minecraft:deepslate", "minecraft:granite", "minecraft:diorite",
+    "minecraft:andesite", "minecraft:tuff", "minecraft:calcite", "minecraft:dirt",
+    "minecraft:coarse_dirt", "minecraft:rooted_dirt", "minecraft:gravel", "minecraft:clay",
+    "minecraft:sandstone", "minecraft:smooth_basalt", "minecraft:netherrack", "minecraft:basalt",
+    "minecraft:blackstone", "minecraft:soul_soil", "minecraft:end_stone", "minecraft:dripstone_block",
+];
+/// Bloques "vacíos": una cara de piedra junto a uno de estos está expuesta (suelo, pared o techo de una cueva).
+pub const XRAY_OPEN: &[&str] = &[
+    "minecraft:air", "minecraft:cave_air", "minecraft:void_air", "minecraft:water", "minecraft:lava",
+];
+/// Radio en el que se marcan los bordes de la piedra expuesta (alrededor del jugador).
+pub const XRAY_SURFACE_RADIUS: i32 = 10;
+pub const XRAY_MAX_FACES: usize = 1500;
+pub const XRAY_SURFACE_COLOR: u32 = 0xa0ff_ffff;
