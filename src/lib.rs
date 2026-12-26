@@ -6,6 +6,7 @@ mod chest_search;
 mod compat;
 mod config;
 mod death;
+mod extras;
 mod finder;
 mod mining;
 mod settings;
@@ -14,7 +15,8 @@ mod xray;
 
 use mod_api::client::widgets::Button;
 use mod_api::{
-    self, Text, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
+    self, Text, CameraPositionEvent, ComputeCameraAnglesEvent, FramerateLimitEvent, HostSide,
+    MovementInputUpdateEvent, PlayerTurnEvent, RenderGuiPostEvent, RightClickItemEvent, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
     ClientTickPostEvent, Flow, Hooks, InputKeyEvent, KeyAction, ScreenInitPostEvent, InteractionKey, InteractionKeyMappingTriggeredEvent,
     LevelHost, Registrar, RegistrationContext, ServerHost, ServerTickEvent, ServerTickPhase,
     SubmitCustomGeometryEvent,
@@ -36,11 +38,16 @@ impl Hooks for Mod {
         finder::register(r);
         chest_search::register(r);
         mining::register(r);
+        extras::register(r);
     }
 
     // ---- Servidor ----
     fn break_block(&self, host: &mut dyn ServerHost, event: &mut BreakBlockEvent<'_>) -> Flow {
         self.mining.break_block(host, event)
+    }
+
+    fn right_click_item(&self, host: HostSide<'_>, event: &mut RightClickItemEvent<'_>) -> Flow {
+        extras::bridging(host, event)
     }
 
     fn block_drops(&self, _: &dyn LevelHost, event: &mut BlockDropsEvent<'_>) -> Flow {
@@ -51,6 +58,7 @@ impl Hooks for Mod {
     fn server_tick(&self, host: &mut dyn ServerHost, event: &mut ServerTickEvent<'_>) {
         if matches!(event.phase, ServerTickPhase::ServerTickEnd { .. }) {
             self.mining.tick(host);
+            extras::gamma_tick(host);
         }
     }
 
@@ -70,6 +78,7 @@ impl Hooks for Mod {
 
     fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
         xray::on_key(&*host, &event.key, event.modifiers, event.action == KeyAction::Press);
+        extras::on_key(&*host, &event.key, event.modifiers, event.action == KeyAction::Press);
     }
 
     fn screen_init_post(&self, host: &dyn ClientHost, event: &mut ScreenInitPostEvent<'_>) {
@@ -90,6 +99,47 @@ impl Hooks for Mod {
         self.xray.tick(host);
         self.finder.tick(host);
         self.death.tick(host);
+        extras::durability_tick(host);
+        extras::freecam_tick(host);
+    }
+
+    fn render_gui_post(&self, host: &dyn ClientHost, event: &mut RenderGuiPostEvent<'_>) {
+        extras::durability_hud(host, event);
+    }
+
+    fn framerate_limit(&self, host: &dyn ClientHost, event: &mut FramerateLimitEvent) {
+        extras::framerate_limit(host, event);
+    }
+
+    // Cámara libre.
+    fn movement_input_update(&self, _: &dyn ClientHost, event: &mut MovementInputUpdateEvent<'_>) {
+        let i = &mut *event.input;
+        let [left, fwd] = i.move_vector;
+        if extras::freecam_input(left, fwd, i.key_presses.jump, i.key_presses.sneak) {
+            i.move_vector = [0.0, 0.0];
+            i.key_presses = Default::default();
+        }
+    }
+
+    fn player_turn(&self, _: &dyn ClientHost, event: &mut PlayerTurnEvent) {
+        if extras::freecam_turn(event.x, event.y) {
+            event.x = 0.0;
+            event.y = 0.0;
+        }
+    }
+
+    fn compute_camera_angles(&self, _: &dyn ClientHost, event: &mut ComputeCameraAnglesEvent) {
+        if let Some((_, yaw, pitch)) = extras::freecam_pose(event.partial) {
+            event.yaw = yaw;
+            event.pitch = pitch;
+            event.roll = 0.0;
+        }
+    }
+
+    fn camera_position(&self, _: &dyn ClientHost, event: &mut CameraPositionEvent<'_>) {
+        if let Some((pos, _, _)) = extras::freecam_pose(event.partial) {
+            event.position.set(pos.map(Some));
+        }
     }
 
     fn submit_custom_geometry(&self, host: &dyn ClientHost, event: &mut SubmitCustomGeometryEvent<'_>) {
@@ -101,5 +151,6 @@ impl Hooks for Mod {
     fn client_level_unload(&self, _: &mut dyn ClientHost, _: &mut ClientLevelUnloadEvent<'_>) {
         self.xray.clear();
         self.finder.clear();
+        extras::freecam_clear();
     }
 }

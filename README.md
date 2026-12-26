@@ -13,6 +13,11 @@ de utilidades de Bedrock: **sin comandos**. Todo funciona con acciones normales 
 | **Punto de muerte** | Un haz rojo marca dónde moriste por última vez |
 | **Buscador** | Ver abajo |
 | **X-Ray** | Botón en el menú del Buscador, interruptor en *Settings* o **F4** con teclado |
+| **Cámara libre** | Botón en el menú del Buscador o **F6**: la cámara vuela sola (muévete, salta para subir, agáchate para bajar); el jugador se queda quieto |
+| **Durabilidad** | Usos restantes de lo que llevas en las manos, junto a la barra de objetos, y aviso al quedar un 10 % |
+| **Brillo máximo** | Visión nocturna sin partículas mientras esté activado (apagado por defecto) |
+| **FPS dinámicos** | 10 FPS cuando el juego no está en primer plano y 1 minimizado: ahorra batería |
+| **Puentes rápidos** | Agachado, con un bloque en la mano, clic derecho al aire: pone el bloque bajo tus pies o en el borde de delante |
 
 Las roturas en cadena cuentan como hechas por el jugador: respetan la herramienta, Fortuna/Toque de seda,
 gastan durabilidad y se paran si la herramienta se rompe.
@@ -47,7 +52,8 @@ Es solo de cliente: las colisiones no cambian y no afecta al resto del mod. ⚠�
 ## Ajustes
 
 En *Opciones > Mods > Horizon Utilities > Settings* puedes activar o desactivar cada función:
-X-Ray, picar vetas, talar árboles, replantado y marca del punto de muerte.
+X-Ray, picar vetas, talar árboles, replantado, marca del punto de muerte, brillo máximo,
+durabilidad, FPS dinámicos y puentes rápidos.
 
 ## Instalar en Starling (Android)
 
@@ -96,6 +102,7 @@ src/finder.rs   Buscador (cliente)
 src/chest_search.rs  búsqueda en cofres y marcos (servidor) y red
 src/xray.rs     X-Ray (cliente)
 src/death.rs    marca del punto de muerte (cliente)
+src/extras.rs   cámara libre, durabilidad, FPS dinámicos, brillo y puentes rápidos
 src/config.rs   radios, límites, colores, objetivos
 src/settings.rs interruptores de cada función (pantalla Settings)
 data/, assets/  objeto Buscador, receta y traducciones

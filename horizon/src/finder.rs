@@ -109,7 +109,7 @@ impl Finder {
     }
 
     /// Botones del menú del Buscador, `(rect, texto)`, para una pantalla en `screen` = `[x, y, ancho, alto]`:
-    /// uno por objetivo, luego "X-Ray" y "Cancelar". Cada motor los dibuja a su manera (ver `compat`).
+    /// uno por objetivo, luego "X-Ray", "Cámara libre" y "Cancelar". Cada motor los dibuja a su manera (ver `compat`).
     pub fn menu_buttons(screen: [f32; 4]) -> Vec<([f32; 4], String)> {
         // Tamaño adaptado a la pantalla (en el móvil la interfaz suele ser grande).
         const COLS: usize = 3;
@@ -125,9 +125,9 @@ impl Finder {
             .map(|i| ([x0 + (i % COLS) as f32 * (w + gap), row_y(i / COLS), w, h], mode_name(i)))
             .collect();
         let last = row_y(mode_count().div_ceil(COLS)) + gap;
-        let half = (COLS as f32 * w + (COLS - 1) as f32 * gap - gap) / 2.0;
-        out.push(([x0, last, half, h], "X-Ray: activar / desactivar".to_string()));
-        out.push(([x0 + half + gap, last, half, h], "Cancelar".to_string()));
+        out.push(([x0, last, w, h], "X-Ray: on / off".to_string()));
+        out.push(([x0 + w + gap, last, w, h], "Cámara libre: on / off".to_string()));
+        out.push(([x0 + 2.0 * (w + gap), last, w, h], "Cancelar".to_string()));
         out
     }
 
@@ -137,6 +137,8 @@ impl Finder {
             self.0.lock().unwrap().pending = Some(i);
         } else if i == mode_count() {
             crate::xray::request_toggle();
+        } else if i == mode_count() + 1 {
+            crate::extras::request_freecam();
         }
     }
 

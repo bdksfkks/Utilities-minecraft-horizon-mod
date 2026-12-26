@@ -1,8 +1,8 @@
 //! Lo único que cambia entre motores. Esta es la versión de Horizon (PC);
 //! la de Starling (Sunrise) está en `../src/compat.rs`. El resto del código es el mismo.
-use crate::config::{MOD_ID, XRAY_KEY_ID};
+use crate::config::MOD_ID;
 use mod_api::{
-    BlockDropsEvent, ClientHost, EquipmentSlot, Host, ItemKey, PlayerRef, Registrar, SettingSpec,
+    BlockDropsEvent, ClientHost, EquipmentSlot, Host, ItemKey, ItemStack, PlayerRef, Registrar, SettingSpec,
     Text,
 };
 
@@ -28,9 +28,14 @@ pub fn overlay(host: &mut dyn ClientHost, line: String) {
     let _ = host.show_action_bar(Text::literal(line));
 }
 
-/// ¿Es `key` la tecla del X-Ray (F4 por defecto, cambiable en Controles)?
-pub fn is_xray_key(host: &dyn ClientHost, key: &str, modifiers: u32) -> bool {
-    host.key_mapping_matches(MOD_ID, XRAY_KEY_ID, key, modifiers)
+/// Pila que el jugador lleva en `slot` (con su daño, cantidad...).
+pub fn held_stack(host: &dyn Host, player: PlayerRef, slot: EquipmentSlot) -> Option<ItemStack> {
+    host.living(player.entity())?.equipment(host, slot)
+}
+
+/// ¿Es `key` la tecla `id` de este mod (cambiable en Controles)?
+pub fn is_key(host: &dyn ClientHost, id: &str, _default: &str, key: &str, modifiers: u32) -> bool {
+    host.key_mapping_matches(MOD_ID, id, key, modifiers)
 }
 
 /// Quita una unidad de `item` de lo que suelta el bloque (la semilla que se replanta).
@@ -51,4 +56,15 @@ pub fn open_menu(host: &mut dyn ClientHost) {
 
 pub fn menu_is_open(host: &dyn ClientHost) -> bool {
     host.mod_screen() == Some(MOD_ID)
+}
+
+/// Coloca `state` en `pos` como si lo pusiera el jugador. True si se puso.
+pub fn place_block(
+    host: &mut dyn mod_api::ServerHost,
+    player: PlayerRef,
+    level: mod_api::LevelRef,
+    pos: [i32; 3],
+    state: mod_api::BlockState,
+) -> bool {
+    player.place_block(host, level, pos, state, true).is_ok()
 }

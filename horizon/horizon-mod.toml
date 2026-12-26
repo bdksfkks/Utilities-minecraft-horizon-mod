@@ -1,7 +1,7 @@
 id = "horizon_utilities"
 name = "Horizon Utilities"
-version = "0.2.2"
-description = "Utilidades sin comandos: vetas y árboles enteros, replantado, punto de muerte, Buscador y X-Ray."
+version = "0.3.0"
+description = "Utilidades sin comandos: vetas y árboles enteros, replantado, punto de muerte, Buscador, X-Ray, cámara libre, durabilidad, brillo, FPS dinámicos y puentes rápidos."
 authors = []
 # Versión para Horizon en PC. El código es el mismo que el de Starling (carpeta ../src):
 # tras cambiarlo, ejecuta ./sync.sh para copiarlo aquí. Solo src/lib.rs y src/compat.rs son propios.

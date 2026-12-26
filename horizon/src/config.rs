@@ -26,6 +26,16 @@ pub const CROPS: &[(&str, &str, &str)] = &[
 // ---- X-Ray (F4) ----
 pub const XRAY_KEY_ID: &str = "xray";
 pub const XRAY_DEFAULT_KEY: &str = "key.keyboard.f4";
+/// Cámara libre: tecla F6 por defecto (también en el menú del Buscador).
+pub const FREECAM_KEY_ID: &str = "freecam";
+pub const FREECAM_DEFAULT_KEY: &str = "key.keyboard.f6";
+/// Bloques por tick que avanza la cámara libre.
+pub const FREECAM_SPEED: f64 = 0.6;
+/// FPS en segundo plano (sin foco) y minimizado.
+pub const FPS_UNFOCUSED: i32 = 10;
+pub const FPS_MINIMIZED: i32 = 1;
+/// Aviso de durabilidad: cuando queda este porcentaje o menos.
+pub const DURABILITY_WARN_PERCENT: u32 = 10;
 pub const XRAY_RADIUS: i32 = 24;
 pub const XRAY_LAYERS_PER_TICK: i32 = 4;
 pub const XRAY_MAX_BOXES: usize = 300;

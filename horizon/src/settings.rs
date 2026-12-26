@@ -11,6 +11,10 @@ pub enum S {
     TreeFeller,
     Replant,
     DeathMarker,
+    Gamma,
+    Durability,
+    DynamicFps,
+    Bridging,
 }
 
 const SPECS: &[(&str, &str, bool)] = &[
@@ -19,6 +23,10 @@ const SPECS: &[(&str, &str, bool)] = &[
     ("tree_feller", "Talar árboles enteros (agachado + hacha)", true),
     ("replant", "Replantar cultivos al cosechar", true),
     ("death_marker", "Marcar el punto de muerte", true),
+    ("gamma", "Brillo máximo (visión nocturna sin partículas)", false),
+    ("durability", "Durabilidad de la herramienta en pantalla", true),
+    ("dynamic_fps", "Bajar los FPS en segundo plano (ahorra batería)", true),
+    ("bridging", "Puentes rápidos (agachado + bloque + clic al aire)", true),
 ];
 
 static KEYS: OnceLock<Vec<Option<SettingId>>> = OnceLock::new();

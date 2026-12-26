@@ -23,7 +23,7 @@ pub fn request_toggle() {
 
 /// Hook `input_key`: la tecla del X-Ray (F4 por defecto, cambiable en Controles).
 pub fn on_key(host: &dyn ClientHost, key: &str, modifiers: u32, pressed: bool) {
-    if pressed && host.playing() && crate::compat::is_xray_key(host, key, modifiers) {
+    if pressed && host.playing() && crate::compat::is_key(host, XRAY_KEY_ID, XRAY_DEFAULT_KEY, key, modifiers) {
         request_toggle();
     }
 }

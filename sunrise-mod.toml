@@ -1,7 +1,7 @@
 id = "horizon_utilities"
 name = "Horizon Utilities"
-version = "0.2.2"
-description = "Utilidades sin comandos: vetas y árboles enteros, replantado, punto de muerte, Buscador y X-Ray."
+version = "0.3.0"
+description = "Utilidades sin comandos: vetas y árboles enteros, replantado, punto de muerte, Buscador, X-Ray, cámara libre, durabilidad, brillo, FPS dinámicos y puentes rápidos."
 authors = []
 # Mod nativo para Starling (motor Sunrise). El servicio de compilación de Starling lo ajusta a tu versión.
 api = "0.2"
