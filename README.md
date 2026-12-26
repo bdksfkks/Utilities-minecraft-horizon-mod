@@ -54,6 +54,14 @@ X-Ray, picar vetas, talar árboles, replantado y marca del punto de muerte.
 1. Abre `horizon_utilities.smod` con Starling (o cópialo a la carpeta de mods de `Starling`).
 2. *Opciones > Mods > **Compile***: Starling compila el mod en su servicio para tu versión y reinicia.
 
+## Instalar en Horizon (PC)
+
+1. Copia `horizon_utilities.hmod` a la carpeta de mods de Horizon (o ábrelo con el launcher).
+2. El launcher lo compila para tu versión. Hecho para Horizon 26.4.1 (Nightly `0342a42`); es
+   *portable*: sigue funcionando en Nightlies posteriores mientras no cambie la API que usa.
+
+En PC el X-Ray se activa con **F4** (cambiable en *Controles*), además del menú del Buscador y *Settings*.
+
 ## Compilar (desarrollo)
 
 Fijado al SDK de Sunrise `814d486` (el mismo que Sunny Ultimine); el código también se comprobó contra
@@ -65,12 +73,24 @@ cargo sunrise-mod build           # → target/sunrise-mod/horizon_utilities.smo
 cargo sunrise-mod check
 ```
 
-La versión para Horizon de PC (API distinta) está en el commit `9e6e3a5` de este repositorio.
+### Versión de Horizon (PC): carpeta `horizon/`
+
+El código es el mismo para los dos motores. Lo que cambia entre APIs está solo en `compat.rs`
+(`src/compat.rs` para Starling, `horizon/src/compat.rs` para Horizon) y en `lib.rs`. Tras tocar el
+código común en `src/`, cópialo a la versión de PC:
+
+```sh
+./horizon/sync.sh
+cd horizon
+cargo horizon-mod build           # → horizon/target/horizon-mod/horizon_utilities.hmod
+cargo horizon-mod check
+```
 
 ## Estructura
 
 ```
 src/lib.rs      hooks del juego; reparte a cada módulo
+src/compat.rs   lo que cambia entre motores (Starling / Horizon)
 src/mining.rs   vetas, árboles y replantado (servidor)
 src/finder.rs   Buscador (cliente)
 src/chest_search.rs  búsqueda en cofres y marcos (servidor) y red
@@ -79,6 +99,7 @@ src/death.rs    marca del punto de muerte (cliente)
 src/config.rs   radios, límites, colores, objetivos
 src/settings.rs interruptores de cada función (pantalla Settings)
 data/, assets/  objeto Buscador, receta y traducciones
+horizon/        versión para Horizon de PC (mismo código, ver arriba)
 ```
 
 Plan: ver `TODO.md`.

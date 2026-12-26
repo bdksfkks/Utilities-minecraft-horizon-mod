@@ -1,0 +1,8 @@
+[package]
+name = "mod-horizon_utilities"
+version = "0.2.2"
+edition = "2024"
+
+[dependencies]
+# API del SDK fijado; `cargo horizon-mod build` lo descarga en .horizon/sdk/.
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }

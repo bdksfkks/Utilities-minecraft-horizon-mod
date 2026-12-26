@@ -1,7 +1,7 @@
 //! Servidor: picar vetas y talar árboles enteros (agachado con la herramienta adecuada) y
 //! replantado automático de cultivos maduros. Sin comandos: todo ocurre al romper bloques.
 use crate::config::*;
-use mod_api::{BlockDropsEvent, BreakBlockEvent, Flow, ItemDrop, ItemKey, PlayerRef, Registrar, ServerHost};
+use mod_api::{BlockDropsEvent, BreakBlockEvent, Flow, ItemKey, PlayerRef, Registrar, ServerHost};
 use std::collections::{HashSet, VecDeque};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, OnceLock};
@@ -126,18 +126,7 @@ impl Mining {
         let pos = [event.pos.x, event.pos.y, event.pos.z];
         let Some(&(_, i, _)) = pending.iter().find(|(p, _, _)| *p == pos) else { return };
         let Some(seed) = KEYS.get().map(|k| k.seeds[i]) else { return };
-        let found = event.drops.iter().enumerate().find_map(|(i, d)| {
-            let stack = d.stack()?.project()?;
-            (stack.item() == seed).then(|| (i, stack, d.position(), d.delta_movement()))
-        });
-        if let Some((idx, mut stack, position, velocity)) = found {
-            let count = stack.count();
-            if count <= 1 {
-                event.drops.remove(idx);
-            } else if stack.set_count(count - 1).is_ok() {
-                let _ = event.drops.replace(idx, ItemDrop::new(stack, position, velocity, 10));
-            }
-        }
+        crate::compat::take_one_drop(event, seed);
     }
 
     /// En el siguiente tick: vuelve a plantar el cultivo recién cosechado.

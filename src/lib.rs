@@ -3,6 +3,7 @@
 //! - Cliente: X-Ray, Buscador con línea guía y marca del punto de muerte.
 //! Cada función es independiente y se activa o desactiva en Opciones > Mods > Settings.
 mod chest_search;
+mod compat;
 mod config;
 mod death;
 mod finder;
@@ -11,8 +12,9 @@ mod settings;
 mod util;
 mod xray;
 
+use mod_api::client::widgets::Button;
 use mod_api::{
-    self, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
+    self, Text, BlockDropsEvent, BreakBlockEvent, ClientHost, ClientLevelUnloadEvent,
     ClientTickPostEvent, Flow, Hooks, InputKeyEvent, KeyAction, ScreenInitPostEvent, InteractionKey, InteractionKeyMappingTriggeredEvent,
     LevelHost, Registrar, RegistrationContext, ServerHost, ServerTickEvent, ServerTickPhase,
     SubmitCustomGeometryEvent,
@@ -67,11 +69,21 @@ impl Hooks for Mod {
     }
 
     fn input_key(&self, host: &mut dyn ClientHost, event: &mut InputKeyEvent<'_>) {
-        xray::on_key(&*host, &event.key, event.action == KeyAction::Press);
+        xray::on_key(&*host, &event.key, event.modifiers, event.action == KeyAction::Press);
     }
 
     fn screen_init_post(&self, host: &dyn ClientHost, event: &mut ScreenInitPostEvent<'_>) {
-        self.finder.screen_init(host, event);
+        // Menú del Buscador: un botón por objetivo, X-Ray y Cancelar.
+        if !compat::menu_is_open(host) {
+            return;
+        }
+        for (i, (rect, label)) in finder::Finder::menu_buttons(event.screen.rect).into_iter().enumerate() {
+            let finder = self.finder.clone();
+            event.widgets.add_button(Button::new(rect, Text::literal(label), move |_, host| {
+                finder.menu_press(i);
+                host.close_screen();
+            }));
+        }
     }
 
     fn client_tick_post(&self, host: &mut dyn ClientHost, _: &mut ClientTickPostEvent) {

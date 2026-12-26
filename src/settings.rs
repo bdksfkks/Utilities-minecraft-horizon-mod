@@ -1,6 +1,7 @@
 //! Ajustes en Opciones > Mods > Settings: cada función se puede activar o desactivar.
 //! En el móvil no hay F4: el X-Ray se enciende desde aquí (o con una tecla si tienes teclado).
-use mod_api::{Host, Registrar, SettingKey, SettingSpec};
+use crate::compat::{self, SettingId};
+use mod_api::{Host, Registrar};
 use std::sync::OnceLock;
 
 #[derive(Clone, Copy)]
@@ -20,12 +21,12 @@ const SPECS: &[(&str, &str, bool)] = &[
     ("death_marker", "Marcar el punto de muerte", true),
 ];
 
-static KEYS: OnceLock<Vec<Option<SettingKey>>> = OnceLock::new();
+static KEYS: OnceLock<Vec<Option<SettingId>>> = OnceLock::new();
 
 pub fn register(r: &mut dyn Registrar) {
     let keys = SPECS
         .iter()
-        .map(|(key, label, default)| r.register_setting(SettingSpec::toggle(*key, *label, *default)).ok())
+        .map(|(key, label, default)| compat::register_setting(r, key, label, *default))
         .collect();
     let _ = KEYS.set(keys);
 }
@@ -34,7 +35,7 @@ pub fn register(r: &mut dyn Registrar) {
 pub fn on(host: &dyn Host, s: S) -> bool {
     let i = s as usize;
     KEYS.get()
-        .and_then(|k| k[i])
-        .and_then(|key| host.setting_bool(key).ok())
+        .and_then(|k| k[i].as_ref())
+        .and_then(|key| compat::setting_on(host, key))
         .unwrap_or(SPECS[i].2)
 }

@@ -3,14 +3,10 @@
 //! Lee los bloques que tiene el cliente, así que funciona en cualquier dimensión.
 use crate::config::*;
 use crate::util::overlay;
-use mod_api::client::widgets::Button;
 use mod_api::{
-    ScreenInitPostEvent, Text,
     BlockKey, ClientHost, ItemKey, Registrar, SubmitCustomGeometryEvent, WorldDepth, WorldLine,
 };
 use std::sync::{Arc, Mutex, OnceLock};
-
-const MENU_ID: &str = "horizon_utilities_buscador";
 
 static MODE_KEYS: OnceLock<Vec<Vec<BlockKey>>> = OnceLock::new();
 static FINDER_ITEM: OnceLock<ItemKey> = OnceLock::new();
@@ -65,7 +61,7 @@ struct State {
     used: bool,
 }
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub struct Finder(Arc<Mutex<State>>);
 
 pub fn holding_finder(host: &dyn ClientHost) -> bool {
@@ -107,55 +103,41 @@ impl Finder {
             s.pending = Some(s.mode);
         } else {
             drop(s);
-            host.mod_screen_open(MENU_ID);
+            crate::compat::open_menu(host);
         }
         true
     }
 
-    /// Botones del menú del Buscador: un objetivo por botón, X-Ray y Cancelar.
-    pub fn screen_init(&self, host: &dyn ClientHost, event: &mut ScreenInitPostEvent<'_>) {
-        if host.mod_screen() != Some(MENU_ID) {
-            return;
-        }
+    /// Botones del menú del Buscador, `(rect, texto)`, para una pantalla en `screen` = `[x, y, ancho, alto]`:
+    /// uno por objetivo, luego "X-Ray" y "Cancelar". Cada motor los dibuja a su manera (ver `compat`).
+    pub fn menu_buttons(screen: [f32; 4]) -> Vec<([f32; 4], String)> {
         // Tamaño adaptado a la pantalla (en el móvil la interfaz suele ser grande).
         const COLS: usize = 3;
-        let [_, _, width, height] = event.screen.rect;
+        let [sx, sy, width, height] = screen;
         let rows = mode_count().div_ceil(COLS) + 1;
         let gap = 3.0_f32;
         let w = ((width - 16.0 - gap * (COLS - 1) as f32) / COLS as f32).min(118.0).floor();
-        let y0 = 12.0;
-        let h = ((height - y0 - 8.0) / rows as f32 - gap).clamp(12.0, 20.0).floor();
-        let x0 = (width / 2.0 - (COLS as f32 * w + (COLS - 1) as f32 * gap) / 2.0).floor();
+        let y0 = sy + 12.0;
+        let h = ((height - 20.0) / rows as f32 - gap).clamp(12.0, 20.0).floor();
+        let x0 = (sx + width / 2.0 - (COLS as f32 * w + (COLS - 1) as f32 * gap) / 2.0).floor();
         let row_y = |row: usize| y0 + row as f32 * (h + gap);
-        for i in 0..mode_count() {
-            let (row, col) = (i / COLS, i % COLS);
-            let state = Arc::clone(&self.0);
-            event.widgets.add_button(Button::new(
-                [x0 + col as f32 * (w + gap), row_y(row), w, h],
-                Text::literal(mode_name(i)),
-                move |_, host| {
-                    state.lock().unwrap().pending = Some(i);
-                    host.close_screen();
-                },
-            ));
-        }
+        let mut out: Vec<_> = (0..mode_count())
+            .map(|i| ([x0 + (i % COLS) as f32 * (w + gap), row_y(i / COLS), w, h], mode_name(i)))
+            .collect();
         let last = row_y(mode_count().div_ceil(COLS)) + gap;
         let half = (COLS as f32 * w + (COLS - 1) as f32 * gap - gap) / 2.0;
-        event.widgets.add_button(Button::new(
-            [x0, last, half, h],
-            Text::literal("X-Ray: activar / desactivar"),
-            |_, host| {
-                crate::xray::request_toggle();
-                host.close_screen();
-            },
-        ));
-        event.widgets.add_button(Button::new(
-            [x0 + half + gap, last, half, h],
-            Text::literal("Cancelar"),
-            |_, host| {
-                host.close_screen();
-            },
-        ));
+        out.push(([x0, last, half, h], "X-Ray: activar / desactivar".to_string()));
+        out.push(([x0 + half + gap, last, half, h], "Cancelar".to_string()));
+        out
+    }
+
+    /// Se pulsó el botón `i` de `menu_buttons` (quien llama cierra luego la pantalla).
+    pub fn menu_press(&self, i: usize) {
+        if i < mode_count() {
+            self.0.lock().unwrap().pending = Some(i);
+        } else if i == mode_count() {
+            crate::xray::request_toggle();
+        }
     }
 
     /// Empieza la búsqueda de `mode` (bloques: escaneo en el cliente; cofres: pregunta al servidor).
